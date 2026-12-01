@@ -363,7 +363,7 @@ async function cargar(){
     const r=await fetch(RTDB+encodeURIComponent(tok)+".json",{cache:"no-store"});
     if(!r.ok)throw new Error(r.status);
     const f=await r.json();
-    if(!f){vacio("Link vencido","Los links duran unos 10 días. Pedí uno nuevo a Portal.");return}
+    if(!f){vacio("Link vencido","Los links duran hasta 3 días después de la entrega. Si necesitás algo, comunicate con Portal.");return}
     const s=JSON.stringify(f);if(s===ultimo)return;const primera=!ultimo;ultimo=s;
     render(f);if(primera||!vivoTimer)programarVivo();
   }catch(e){if(!ultimo)vacio("No se pudo cargar","Revisá tu conexión e intentá de nuevo en un rato.")}
