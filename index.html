@@ -371,6 +371,16 @@ function render(f){
   $("#pie").innerHTML=esc((esEco?"Factura ":"Orden ")+(f.orden||"")+(ac?" · actualizado "+cuando(f.actualizado):"")+" · se actualiza sola")+'<a class="otro" href="?">Buscar otro pedido</a>';
 }
 
+/* 2026-12-22: la app de Ecommerce crea el link al cargar la factura y deja ecof_<token> {creadoAt, factura};
+   mientras la PC arma la ficha (≤10 min) se muestra el pedido como facturado. Solo si se creó hace menos de 24 h. */
+async function provisoria(){
+  try{const r=await fetch(FS_VIVO+encodeURIComponent("ecof_"+tok),{cache:"no-store"});if(!r.ok)return null;
+    const d=await r.json(),o={};Object.entries(d.fields||{}).forEach(([k,v])=>o[k]=fsVal(v));
+    const c=new Date(o.creadoAt).getTime();if(!o.creadoAt||isNaN(c)||Date.now()-c>864e5)return null;
+    const fe=new Date(c-3*36e5).toISOString().slice(0,10);
+    return{v:1,tipo:"ecommerce",provisoria:true,orden:o.factura||"",fecha:fe,estado:"Pendiente",dest:"Tu pedido de Portal",zona:null,
+      facturas:o.factura?[o.factura]:null,pasos:{solicitado:fe,emitida:fe},entrega:null,vivo:"ecof_"+tok,camion:null}}catch(e){return null}
+}
 async function cargar(){
   if(!tok||tok.length<12){
     const qc=normCod(new URLSearchParams(location.search).get("c"));
@@ -380,7 +390,8 @@ async function cargar(){
   try{
     const r=await fetch(RTDB+encodeURIComponent(tok)+".json",{cache:"no-store"});
     if(!r.ok)throw new Error(r.status);
-    const f=await r.json();
+    let f=await r.json();
+    if(!f)f=await provisoria();   // 2026-12-22: link recién creado por la app de Ecommerce, la ficha llega en unos minutos
     if(!f){vacio("Link vencido","Los links duran hasta 3 días después de la entrega. Si necesitás algo, comunicate con Portal.");return}
     const s=JSON.stringify(f);if(s===ultimo)return;const primera=!ultimo;ultimo=s;
     render(f);if(primera||!vivoTimer)programarVivo();
